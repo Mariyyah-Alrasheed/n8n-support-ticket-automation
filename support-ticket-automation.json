@@ -1,0 +1,227 @@
+{
+  "name": "Support Ticket Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "support-ticket",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "14c3d79f-e696-44ae-adc7-3a00b331a101",
+      "name": "New Ticket (Webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "0e7e44a0-ba06-4245-8080-97a85a3f38c4"
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8def5bc4-5ede-4c94-87a3-c285e77457ec",
+              "name": "ticketId",
+              "value": "={{ 'TCK-' + $now.toFormat('yyyyMMddHHmmss') }}",
+              "type": "string"
+            },
+            {
+              "id": "8d9916fe-6bb5-4b79-bd07-1ab4b322a117",
+              "name": "name",
+              "value": "={{ $json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "1187d5bc-00ec-4170-af2d-68a6aa621d12",
+              "name": "email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "018640e3-3c59-4fc3-a816-52c72e29d3f6",
+              "name": "subject",
+              "value": "={{ $json.body.subject }}",
+              "type": "string"
+            },
+            {
+              "id": "5a7463ba-592d-4c09-b81d-987bafe0d88c",
+              "name": "priority",
+              "value": "={{ ($json.body.priority || 'normal').toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "fd89182b-cb8b-4f3e-86a1-123490f61fd0",
+              "name": "description",
+              "value": "={{ $json.body.description }}",
+              "type": "string"
+            },
+            {
+              "id": "44b4587c-1cac-4c97-9b88-f30350fd0c5d",
+              "name": "createdAt",
+              "value": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "accd494e-d655-4760-8cd7-0b123784c6c4",
+      "name": "Prepare Ticket Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "support-bot@example.com",
+        "toEmail": "support-team@example.com",
+        "subject": "=[{{ $json.priority.toUpperCase() }}] New support ticket {{ $json.ticketId }}: {{ $json.subject }}",
+        "emailFormat": "html",
+        "html": "=<h3>New support ticket</h3>\n<p><b>Ticket:</b> {{ $json.ticketId }}<br>\n<b>From:</b> {{ $json.name }} ({{ $json.email }})<br>\n<b>Priority:</b> {{ $json.priority }}<br>\n<b>Subject:</b> {{ $json.subject }}<br>\n<b>Received:</b> {{ $json.createdAt }}</p>\n<p>{{ $json.description }}</p>",
+        "options": {}
+      },
+      "id": "b4802683-09e8-4b52-ba6d-19497cd5c2f5",
+      "name": "Email Alert to Support Team",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "worksheet",
+        "operation": "append",
+        "workbook": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "worksheet": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "dataMode": "define",
+        "fieldsUi": {
+          "values": [
+            {
+              "column": "ticketId",
+              "fieldValue": "={{ $('Prepare Ticket Data').item.json.ticketId }}"
+            },
+            {
+              "column": "createdAt",
+              "fieldValue": "={{ $('Prepare Ticket Data').item.json.createdAt }}"
+            },
+            {
+              "column": "name",
+              "fieldValue": "={{ $('Prepare Ticket Data').item.json.name }}"
+            },
+            {
+              "column": "email",
+              "fieldValue": "={{ $('Prepare Ticket Data').item.json.email }}"
+            },
+            {
+              "column": "subject",
+              "fieldValue": "={{ $('Prepare Ticket Data').item.json.subject }}"
+            },
+            {
+              "column": "priority",
+              "fieldValue": "={{ $('Prepare Ticket Data').item.json.priority }}"
+            },
+            {
+              "column": "description",
+              "fieldValue": "={{ $('Prepare Ticket Data').item.json.description }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1a035bb-0da1-4738-a85d-8fd8ae4f3c99",
+      "name": "Log Ticket in Excel",
+      "type": "n8n-nodes-base.microsoftExcel",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"received\", \"ticketId\": $('Prepare Ticket Data').item.json.ticketId } }}",
+        "options": {}
+      },
+      "id": "de6efbb5-9ffe-4eb0-a37e-bacd9d048b81",
+      "name": "Confirm to Sender",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "New Ticket (Webhook)": {
+      "main": [
+        [
+          {
+            "node": "Prepare Ticket Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Ticket Data": {
+      "main": [
+        [
+          {
+            "node": "Email Alert to Support Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Alert to Support Team": {
+      "main": [
+        [
+          {
+            "node": "Log Ticket in Excel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Ticket in Excel": {
+      "main": [
+        [
+          {
+            "node": "Confirm to Sender",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
