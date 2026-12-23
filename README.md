@@ -4,6 +4,8 @@ An n8n workflow that automates support ticket intake: it receives a new ticket, 
 
 I built this workflow as a hands-on example for the Agentic AI bootcamp I delivered with atomcamp Arabia, to show how a manual support process can be automated without code.
 
+![The workflow in n8n](n8n-workflow.png)
+
 ```mermaid
 flowchart LR
     A[New ticket<br/>Webhook POST] --> B[Prepare ticket data<br/>ID, priority, timestamp]
